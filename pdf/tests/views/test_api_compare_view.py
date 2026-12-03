@@ -1,3 +1,4 @@
+import json
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -114,6 +115,50 @@ class TestPdfCompareApiView(APITestCase):
         prompt = comparator_class.call_args[0][0]
         self.assertIn('ignore footer', prompt)
         self.assertIn('IGNORE', prompt)
+
+    @mock.patch('pdf.controllers.comparison.comparison_service.AzureOcrComparator')
+    def test_exclusions_transmitted_to_azure(self, comparator_class):
+        """RG-API-08: valid exclusions are sent to the Azure comparator"""
+        comparator_class.return_value.compare.return_value.serialize.return_value = {
+            'differences': [], 'full_response': '{}'}
+        element = {'bloc': '', 'position': 'en-tête', 'nom': 'bandeau test', 'perimetre': 'complet',
+                   'type': 'regex', 'valeur': r'-\*-\s*(.*?)\s*\*-'}
+        self.client.force_authenticate(self.user)
+        response = self._post(model='azure_ocr', exclusions=json.dumps({'elements': [element]}))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({'elements': [element]}, comparator_class.call_args.kwargs['exclusions'])
+
+    def _assert_exclusions_rejected(self, value):
+        """Invalid exclusions return 400 and are not compared nor logged"""
+        self.client.force_authenticate(self.user)
+        response = self._post(model='azure_ocr', exclusions=value)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('exclusions', response.json()['errors'])
+        self.assertEqual(PdfRequestLog.objects.count(), 0)
+
+    def test_exclusions_not_json_rejected(self):
+        """RG-API-08, RG-API-10: exclusions must be valid JSON"""
+        self._assert_exclusions_rejected('not json')
+
+    def test_exclusions_not_an_object_rejected(self):
+        """RG-API-08, RG-API-10: exclusions must be a JSON object"""
+        self._assert_exclusions_rejected('[]')
+
+    def test_exclusions_elements_not_a_list_rejected(self):
+        """RG-API-08, RG-API-10: 'elements' must be a list"""
+        self._assert_exclusions_rejected(json.dumps({'elements': 'x'}))
+
+    def test_exclusions_element_not_an_object_rejected(self):
+        """RG-API-08, RG-API-10: each element must be an object"""
+        self._assert_exclusions_rejected(json.dumps({'elements': ['x']}))
+
+    def test_exclusions_unknown_type_rejected(self):
+        """RG-API-08, RG-API-10: type must be regex, date or texte"""
+        self._assert_exclusions_rejected(json.dumps({'elements': [{'perimetre': 'complet', 'type': 'unknown'}]}))
+
+    def test_exclusions_unknown_perimetre_rejected(self):
+        """RG-API-08, RG-API-10: perimetre must be complet or partiel"""
+        self._assert_exclusions_rejected(json.dumps({'elements': [{'perimetre': 'other', 'type': 'regex'}]}))
 
     def test_instructions_optional(self):
         """RG-API-08: instructions are not mandatory"""

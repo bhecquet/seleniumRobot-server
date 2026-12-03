@@ -6,7 +6,7 @@ These are general instructions for all coding tasks
 
 - Always write code in english
 - Follow best practices for code readability and maintainability
-
+- When writing unit tests, a single test use a single dataset, in order to know, when a test fails, what make it fail
 
 # When developing, 
 - only touch the code that is necessary for the task. DO NOT TOUCH the tests.

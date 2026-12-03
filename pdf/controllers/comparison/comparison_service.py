@@ -16,7 +16,7 @@ PURGE_CACHE_KEY = 'pdf_request_log_purge'
 PURGE_INTERVAL_SECONDS = 3600
 
 
-def run_comparison(user, origin, model, file1, file2, user_prompt):
+def run_comparison(user, origin, model, file1, file2, user_prompt, exclusions=None):
     """
     Run a comparison and record it in database, whatever its outcome.
     Shared by the GUI and the API so that both follow the same rules.
@@ -29,7 +29,7 @@ def run_comparison(user, origin, model, file1, file2, user_prompt):
 
     start = time.perf_counter()
     try:
-        result = compare_pdfs(model, file1, file2, user_prompt, nb_pages_1, nb_pages_2)
+        result = compare_pdfs(model, file1, file2, user_prompt, nb_pages_1, nb_pages_2, exclusions)
     except Exception as e:
         logger.exception('Error comparing PDF')
         log_request(user, origin, nb_pages_1, nb_pages_2, user_prompt, success=False, error_message=str(e))
@@ -78,7 +78,7 @@ def log_request(user, origin, nb_pages_1, nb_pages_2, user_prompt, success, erro
         logger.exception('Cannot purge old PDF request logs')
 
 
-def compare_pdfs(model, file1, file2, user_prompt, nb_pages_1, nb_pages_2):
+def compare_pdfs(model, file1, file2, user_prompt, nb_pages_1, nb_pages_2, exclusions=None):
     """Compare two PDF files and return a dict with the results."""
 
     # Do not treat user prompt as secure
@@ -99,7 +99,10 @@ def compare_pdfs(model, file1, file2, user_prompt, nb_pages_1, nb_pages_2):
     if model == 'stub':
         comparator = StubComparator("")
     elif model == 'azure_ocr':
-        comparator = AzureOcrComparator(user_prompt)
+        if exclusions is None:
+            comparator = AzureOcrComparator(user_prompt)
+        else:
+            comparator = AzureOcrComparator(user_prompt, exclusions=exclusions)
     elif model == 'mistral_doc':
         comparator = MistralDocComparator(user_prompt)
     else:

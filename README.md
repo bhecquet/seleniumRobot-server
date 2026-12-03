@@ -491,6 +491,7 @@ from `/api-token-auth/`). No specific permission is required.
 - `file`: PDF file to compare to the reference
 - `model`: model used for comparison: `azure_ocr`, `mistral_doc` or `stub` (tests only)
 - `instructions`: (optional) additional instructions sent to the model (e.g. differences to ignore)
+- `exclusions`: (optional, `azure_ocr` only) JSON `{"elements": [{"bloc", "position", "nom", "perimetre" (complet|partiel), "type" (regex|date|texte), "valeur"}]}`; invalid content returns a 400 error
 
 Both files must have the `.pdf` extension and contain a PDF.
 

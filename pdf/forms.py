@@ -1,4 +1,32 @@
 from django import forms
+from django.forms import formset_factory
+
+
+class PdfExclusionForm(forms.Form):
+    bloc = forms.CharField(
+        label='Bloc', required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'title': "Le bloc de texte où se trouve l'exclusion. Ex: bloc adresse"})
+    )
+    position = forms.CharField(
+        label='Position', required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'title': 'La position dans le document: ex: en-tête, corps, ...'})
+    )
+    nom = forms.CharField(label='Nom', required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    perimetre = forms.ChoiceField(
+        label='Périmètre', choices=[('complet', 'complet'), ('partiel', 'partiel')],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    type = forms.ChoiceField(
+        label='Type', choices=[('', '---------'), ('regex', 'regex'), ('date', 'date'), ('texte', 'texte')],
+        widget=forms.Select(attrs={'class': 'form-select', 'title': 'Le type de donnée à exclure'})
+    )
+    valeur = forms.CharField(
+        label='Valeur', required=False, strip=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'title': "Si spécifié, permet par exemple de donner l'expression régulière à utiliser"})
+    )
+
+
+PdfExclusionFormSet = formset_factory(PdfExclusionForm, extra=0, can_delete=True)
 
 
 class PdfCompareForm(forms.Form):

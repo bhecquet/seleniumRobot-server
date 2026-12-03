@@ -9,7 +9,7 @@ from django.views import View
 from django.contrib.auth.mixins import LoginRequiredMixin
 
 from pdf.controllers.comparison.comparison_service import run_comparison
-from pdf.forms import PdfCompareForm
+from pdf.forms import PdfCompareForm, PdfExclusionFormSet
 from pdf.models import PdfRequestLog
 
 logger = logging.getLogger(__name__)
@@ -30,12 +30,18 @@ class PdfCompareView(LoginRequiredMixin, View):
 
         form = PdfCompareForm()
         json_response = json.dumps({'bla': 'bidule', 'foo': 'truc'}, indent=3)
-        return render(request, self.template_name, {'form': form, 'test_json': json_response})
+        return render(request, self.template_name, {
+            'form': form, 'exclusions': PdfExclusionFormSet(prefix='exclusions'), 'test_json': json_response
+        })
 
     def post(self, request):
         form = PdfCompareForm(request.POST, request.FILES)
-        if not form.is_valid():
-            return render(request, self.template_name, {'form': form})
+        has_exclusions = any(key.startswith('exclusions-') for key in request.POST)
+        exclusions = PdfExclusionFormSet(request.POST if has_exclusions else None, prefix='exclusions')
+        form_valid = form.is_valid()
+        exclusions_valid = exclusions.is_valid() if form.cleaned_data.get('model') == 'azure_ocr' and has_exclusions else True
+        if not form_valid or not exclusions_valid:
+            return render(request, self.template_name, {'form': form, 'exclusions': exclusions})
 
         pdf1 = form.cleaned_data['pdf_file_1']
         pdf2 = form.cleaned_data['pdf_file_2']
@@ -43,10 +49,22 @@ class PdfCompareView(LoginRequiredMixin, View):
         user_prompt = form.cleaned_data['user_prompt']
 
         try:
-            result, _ = run_comparison(request.user, PdfRequestLog.ORIGIN_UI, model, pdf1, pdf2, user_prompt)
+            if model == 'azure_ocr' and has_exclusions:
+                elements = [
+                    {key: exclusion.cleaned_data[key] for key in ('bloc', 'position', 'nom', 'perimetre', 'type', 'valeur')}
+                    for exclusion in exclusions
+                    if exclusion.cleaned_data and not exclusion.cleaned_data.get('DELETE')
+                ]
+                result, _ = run_comparison(
+                    request.user, PdfRequestLog.ORIGIN_UI, model, pdf1, pdf2, user_prompt,
+                    exclusions={'elements': elements},
+                )
+            else:
+                result, _ = run_comparison(request.user, PdfRequestLog.ORIGIN_UI, model, pdf1, pdf2, user_prompt)
         except Exception as e:
             return render(request, self.template_name, {
                 'form': form,
+                'exclusions': exclusions,
                 'error': f'Error occured during comparison : {e}'
             })
 
@@ -83,4 +101,3 @@ class PdfCompareView(LoginRequiredMixin, View):
         if not content:
             return None
         return 'data:application/pdf;base64,' + base64.b64encode(content).decode('ascii')
-

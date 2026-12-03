@@ -45,7 +45,7 @@ database logging → result in session + PDFs in cache → redirect to `compare/
 | RG-FRM-01 | Both PDF files are mandatory. |
 | RG-FRM-02 | Each file name must end with `.pdf` (case-insensitive) and its content must be a PDF (`%PDF-` signature within the first 1024 bytes). The file is not fully parsed. |
 | RG-FRM-03 | The model is mandatory and must be `azure_ocr`, `mistral_doc` or `stub` (stub is for tests only). |
-| RG-FRM-04 | Additional user instructions are optional. |
+| RG-FRM-04 | The comparison page offers an initially empty list of exclusions for Azure only. Each exclusion has optional `bloc`, `position`, `nom` and `valeur` fields, a required `perimetre` (`complet` or `partiel`) and a required `type` (`regex`, `date` or `texte`). Exclusions can be added or removed. |
 
 ### 2.4 Comparison launch
 
@@ -91,7 +91,7 @@ database logging → result in session + PDFs in cache → redirect to `compare/
 | ID | Rule |
 |---|---|
 | RG-AZR-01 | Authentication in 3 steps: (1) Key Vault token, (2) API key read from the Key Vault, (3) token for the backend API. An HTTP code other than 200 or a missing expected field (`access_token`, `value`) at any step raises a `ComparisonError`. |
-| RG-AZR-02 | Both files are sent to the comparison API with the backend token and the subscription key (`ocp-apim-subscription-key`). An HTTP code other than 200 raises a `ComparisonError`. |
+| RG-AZR-02 | Both files are sent to the comparison API with the backend token and the subscription key (`ocp-apim-subscription-key`). The multipart field `exclusions` contains JSON of the form `{"elements": [...]}`, with an empty list by default. An HTTP code other than 200 raises a `ComparisonError`. |
 | RG-AZR-03 | Each item of `content_differences` becomes a difference: `page` (default `N/A`), `section` → location, details = difference type + field + values of documents 1 and 2. A malformed response raises a `ComparisonError`. |
 | RG-AZR-04 | The raw API response is kept as the full response. |
 | RG-AZR-05 | User instructions are accepted by the constructor but are **not used** by this comparator. |
@@ -112,7 +112,7 @@ database logging → result in session + PDFs in cache → redirect to `compare/
 
 | ID | Rule |
 |---|---|
-| RG-LOG-01 | Every comparison requested with a valid form is recorded: date (automatic), user, type `comparison`, origin `ui`, number of pages of each file, **raw** user instructions (not wrapped). |
+| RG-LOG-01 | Every comparison requested with a valid form is recorded: date (automatic), user, type `comparison`, origin `ui`, number of pages of each file, **raw** user instructions (not wrapped). The comparison page no longer offers instructions; exclusions are not recorded as instructions. |
 | RG-LOG-02 | Failures are recorded too: `success = False` and `error_message` filled. A success has `success = True`. |
 | RG-LOG-03 | The page count is computed before the comparison (so it is available even on failure). If a file cannot be read, its page count is empty (`NULL`) and a warning is logged. |
 | RG-LOG-04 | A log write error does not interrupt the comparison (it is only logged). |
@@ -134,7 +134,7 @@ Endpoint: `POST /pdf/api/compare/` (multipart/form-data), meant to be called by 
 | RG-API-05 | `reference` and `file` are mandatory. |
 | RG-API-06 | Both files names must end with `.pdf` and their content must be a PDF (same rule as RG-FRM-02). |
 | RG-API-07 | `model` is mandatory and must be `azure_ocr`, `mistral_doc` or `stub` (same rule as RG-FRM-03). |
-| RG-API-08 | `instructions` are optional and handled like GUI instructions: wrapped as untrusted text before being sent to the model (RG-CMP). |
+| RG-API-08 | `instructions` are optional and wrapped as untrusted text before being sent to the model (RG-CMP). The Azure comparator ignores instructions. Optional `exclusions` (JSON `{"elements": [...]}`, same fields and validation as the GUI) are sent to Azure only; invalid exclusions return 400 under the `exclusions` key. |
 | RG-API-09 | Every comparison is recorded in database like in RG-LOG-01..03, with origin `api`, whether it succeeds or fails. |
 | RG-API-10 | A request rejected by input validation returns 400 with `{"errors": {<parameter>: [messages]}}`, using API parameter names; it is not logged (as RG-LOG-05). |
 | RG-API-11 | A comparison failure returns 500 with `{"error": <message>}` and is logged as failed. |
@@ -152,7 +152,7 @@ Tests carry the rule identifier in their docstring. Several tests may cover one 
 | RG-FRM-01 | `TestPdfCompareForm.test_valid`, `test_missing_files` |
 | RG-FRM-02 | `test_invalid_extension_file_1`, `test_invalid_extension_file_2`, `test_invalid_content_file_1`, `test_invalid_content_file_2` |
 | RG-FRM-03 | `test_invalid_model` |
-| RG-FRM-04 | `test_prompt_optional` |
+| RG-FRM-04 | No automated test for exclusion fields. |
 | RG-CMP-01 | `TestPdfCompareView.test_get_displays_form` |
 | RG-CMP-02 | `test_post_invalid_form` |
 | RG-CMP-03 | `test_post_stub_redirects_to_result`, `test_post_azure_model`, `test_post_mistral_model` (unknown model: **not tested**) |
@@ -212,5 +212,5 @@ None: every existing test is linked to at least one rule.
 - **User instructions and Mistral**: the system prompt (which contains the instructions) is formatted with the `%` operator
   (`self.prompt % {...}`). An instruction containing a `%` character (e.g. "ignore differences of 5%") is likely to raise an
   exception, reported to the user as a comparison error. Current behavior, not covered by a test.
-- **Azure**: user instructions are ignored (RG-AZR-05) although the form offers them for every model.
+- **Azure**: API user instructions are ignored (RG-AZR-05); exclusions are configured through the comparison page.
 - **Mistral**: the displayed full response is always `{}` (RG-MIS-07).
