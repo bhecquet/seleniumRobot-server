@@ -9,10 +9,11 @@ from pdf.controllers.comparison.comparison_result import ComparisonResult, Diffe
 
 class AzureOcrComparator:
 
-    def __init__(self, user_prompt):
+    def __init__(self, user_prompt, exclusions=None):
 
         self.azure_token_url = settings.AZURE_TOKEN_URL
         self.azure_keyvault_url = settings.AZURE_KEYVAULT_URL
+        self.exclusions = exclusions if exclusions is not None else {'elements': []}
 
 
     def _authenticate(self):
@@ -68,7 +69,8 @@ class AzureOcrComparator:
 
         response = requests.post(settings.AZURE_PDF_API_URL, headers={"Authorization": f"Bearer {backend_token}",
                                                            "ocp-apim-subscription-key": api_key},
-                      files={'file1': pdf1.open('rb'), 'file2': pdf2.open('rb')})
+                      files={'file1': pdf1.open('rb'), 'file2': pdf2.open('rb')},
+                      data={'exclusions': json.dumps(self.exclusions, ensure_ascii=False)})
 
         if response.status_code != 200:
             raise ComparisonError(f"Error Comparing documents {response.content}")

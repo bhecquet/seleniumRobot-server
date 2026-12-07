@@ -449,3 +449,28 @@ class TestLayoutPictureComparator(SnapshotTestCase):
         self._compare_zone_diff(diffs[2], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=630, y=887, width=240, height=65), score=0.0))
         self._compare_zone_diff(diffs[3], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=683, y=832, width=128, height=33), score=0.0))
         self._compare_zone_diff(diffs[1], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=541, y=812, width=49, height=50), score=0.0))
+
+    def test_diffs_found_matches_expected_content_on_real_image2(self):
+        """
+        These 2 real screenshots (same page, 2 different states) exhibit genuine content differences,
+        verified visually: a zone that moved a bit (nav element), a zone whose content changed, and 3
+        new zones that appeared (extra content displayed on the second screenshot). This does not check
+        an exact pixel match (there isn't one between these 2 real screenshots), only that the kind,
+        position and score of the differences found matches what was visually confirmed (see
+        _compare_zone_diff, which tolerates a few pixels of difference on positions/score), so that a
+        regression in zone detection/matching would still be caught.
+        """
+        comparator = LayoutPictureComparator(align_globally=True, similarity_threshold=0.99)
+        reference = os.path.join(self.data_dir, 'controllers', 'layout_picture_comparator', 'login_screen-337802.png')
+        image = os.path.join(self.data_dir, 'controllers', 'layout_picture_comparator', 'login_screen-433d11.png')
+        diffs, diff_percentage = comparator.compare_zones(reference, image)
+        comparator.show_diffs(image, diffs)  # uncomment locally to visually debug a failure
+
+        diffs = sorted(diffs, key=lambda zone: zone.ref_rect.x if zone.ref_rect else zone.image_rect.x)
+
+        self.assertEqual(len(diffs), 5, "Unexpected differences found: %s" % (diffs,))
+        self._compare_zone_diff(diffs[4], ZoneDiff(type='shifted', ref_rect=Rectangle(x=918, y=994, width=84, height=25), image_rect=Rectangle(x=898, y=994, width=84, height=25), score=0.950654149055481))
+        self._compare_zone_diff(diffs[0], ZoneDiff(type='changed', ref_rect=Rectangle(x=529, y=686, width=862, height=290), image_rect=Rectangle(x=527, y=686, width=862, height=290), score=0.6739785075187683))
+        self._compare_zone_diff(diffs[2], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=630, y=887, width=240, height=65), score=0.0))
+        self._compare_zone_diff(diffs[3], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=683, y=832, width=128, height=33), score=0.0))
+        self._compare_zone_diff(diffs[1], ZoneDiff(type='appeared', ref_rect=None, image_rect=Rectangle(x=541, y=812, width=49, height=50), score=0.0))

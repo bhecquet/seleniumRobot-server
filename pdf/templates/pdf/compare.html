@@ -2,6 +2,12 @@
 
 {% block title %}Comparaison de fichiers PDF{% endblock %}
 
+{% block head %}
+<style>
+    [hidden] { display: none !important; }
+</style>
+{% endblock %}
+
 {% block body %}
 <div class="row">
     <div class="col-lg-8">
@@ -40,13 +46,27 @@
                     <label for="{{ form.model.id_for_label }}" class="form-label">{{ form.model.label }}</label>
                     {{ form.model }}
                     <div class="form-text">{{ form.model.help_text }}</div>
+                    {% for error in form.model.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
-                <div class="mb-3">
-                    <label for="{{ form.user_prompt.id_for_label }}" class="form-label">{{ form.user_prompt.label }}</label><br/>
-                    {{ form.user_prompt }}
-                    <div class="form-text">{{ form.user_prompt.help_text }}</div>
-                </div>
+                <section id="exclusions-section" class="mb-3"{% if form.model.value and form.model.value != 'azure_ocr' %} hidden{% endif %}>
+                    <h5>Exclusions</h5>
+                    {{ exclusions.management_form }}
+                    {% for error in exclusions.non_form_errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                    <div id="exclusions-list">
+                        {% for exclusion in exclusions %}
+                            {% include "pdf/exclusion_form.html" with exclusion=exclusion %}
+                        {% endfor %}
+                    </div>
+                    <template id="exclusion-template">
+                        {% include "pdf/exclusion_form.html" with exclusion=exclusions.empty_form %}
+                    </template>
+                    <button type="button" class="btn btn-outline-secondary" id="add-exclusion" aria-label="Ajouter une exclusion">+</button>
+                </section>
 
                 {% for error in form.non_field_errors %}
                     <div class="alert alert-danger">{{ error }}</div>
@@ -61,3 +81,33 @@
 </div>
 {% endblock %}
 
+{% block javascript %}
+<script>
+    const model = document.getElementById('{{ form.model.id_for_label }}');
+    const section = document.getElementById('exclusions-section');
+    const list = document.getElementById('exclusions-list');
+    const total = document.getElementById('id_exclusions-TOTAL_FORMS');
+
+    function updateExclusionsVisibility() {
+        section.hidden = model.value !== 'azure_ocr';
+    }
+
+    model.addEventListener('change', updateExclusionsVisibility);
+    updateExclusionsVisibility();
+
+    document.getElementById('add-exclusion').addEventListener('click', function () {
+        const template = document.getElementById('exclusion-template').innerHTML;
+        list.insertAdjacentHTML('beforeend', template.replaceAll('__prefix__', total.value));
+        total.value = Number(total.value) + 1;
+    });
+
+    list.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-remove-exclusion]');
+        if (button) {
+            const row = button.closest('[data-exclusion-row]');
+            row.querySelector('input[name$="-DELETE"]').checked = true;
+            row.hidden = true;
+        }
+    });
+</script>
+{% endblock %}
