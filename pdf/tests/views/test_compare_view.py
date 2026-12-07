@@ -94,6 +94,26 @@ class TestPdfCompareView(PdfViewTestCase):
         # raw user instructions are logged, not the wrapped prompt
         self.assertEqual('ignore totals', PdfRequestLog.objects.get().user_instructions)
 
+    @mock.patch('pdf.controllers.comparison.comparison_service.AzureOcrComparator')
+    def test_post_azure_model_with_exclusions(self, comparator_class):
+        """RG-FRM-04, RG-AZR-02: Azure model, exclusions entered in the form are passed to the comparator"""
+        comparator_class.return_value.compare.return_value = ComparisonResult([Difference(1, 'l', 'd')])
+        self.login()
+        response = self._post(
+            model='azure_ocr',
+            **{
+                'exclusions-TOTAL_FORMS': '1', 'exclusions-INITIAL_FORMS': '0',
+                'exclusions-0-bloc': 'adresse', 'exclusions-0-position': 'en-tête',
+                'exclusions-0-nom': 'bandeau test', 'exclusions-0-perimetre': 'complet',
+                'exclusions-0-type': 'regex', 'exclusions-0-valeur': r'-\*-\s*(.*?)\s*\*-',
+            })
+
+        self.assertRedirects(response, reverse('pdf-compare-result'), fetch_redirect_response=False)
+        self.assertEqual(
+            {'elements': [{'bloc': 'adresse', 'position': 'en-tête', 'nom': 'bandeau test',
+                           'perimetre': 'complet', 'type': 'regex', 'valeur': r'-\*-\s*(.*?)\s*\*-'}]},
+            comparator_class.call_args.kwargs['exclusions'])
+
     @mock.patch('pdf.controllers.comparison.comparison_service.MistralDocComparator')
     def test_post_mistral_model(self, comparator_class):
         """RG-CMP-03, RG-CMP-04: Mistral model, empty instructions passed as is"""

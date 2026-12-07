@@ -152,7 +152,7 @@ Tests carry the rule identifier in their docstring. Several tests may cover one 
 | RG-FRM-01 | `TestPdfCompareForm.test_valid`, `test_missing_files` |
 | RG-FRM-02 | `test_invalid_extension_file_1`, `test_invalid_extension_file_2`, `test_invalid_content_file_1`, `test_invalid_content_file_2` |
 | RG-FRM-03 | `test_invalid_model` |
-| RG-FRM-04 | No automated test for exclusion fields. |
+| RG-FRM-04 | `test_post_azure_model_with_exclusions` |
 | RG-CMP-01 | `TestPdfCompareView.test_get_displays_form` |
 | RG-CMP-02 | `test_post_invalid_form` |
 | RG-CMP-03 | `test_post_stub_redirects_to_result`, `test_post_azure_model`, `test_post_mistral_model` (unknown model: **not tested**) |
@@ -172,7 +172,7 @@ Tests carry the rule identifier in their docstring. Several tests may cover one 
 | RG-DIF-05 | `TestComparisonResult.test_serialize`, `test_default_response` |
 | RG-STB-01 | `TestStubComparator.test_compare` |
 | RG-AZR-01 | `test_authenticate*` (7 tests) |
-| RG-AZR-02 | `test_compare`, `test_compare_http_error` |
+| RG-AZR-02 | `test_compare`, `test_compare_http_error`, `test_post_azure_model_with_exclusions` |
 | RG-AZR-03 | `test_compare`, `test_compare_invalid_body`, `test_format_details` |
 | RG-AZR-04 | **Not tested** (raw response kept) |
 | RG-AZR-05 | **Not tested** |
@@ -198,9 +198,9 @@ Tests carry the rule identifier in their docstring. Several tests may cover one 
 | RG-API-05 | `test_missing_reference`, `test_missing_file`, `test_invalid_input_not_logged` |
 | RG-API-06 | `test_non_pdf_file_rejected`, `test_non_pdf_content_rejected` |
 | RG-API-07 | `test_invalid_model_rejected`, `test_missing_model_rejected` |
-| RG-API-08 | `test_instructions_transmitted_to_model`, `test_instructions_optional` |
+| RG-API-08 | `test_instructions_transmitted_to_model`, `test_instructions_optional`, `test_exclusions_transmitted_to_azure`, `test_exclusions_not_json_rejected`, `test_exclusions_not_an_object_rejected`, `test_exclusions_elements_not_a_list_rejected`, `test_exclusions_element_not_an_object_rejected`, `test_exclusions_unknown_type_rejected`, `test_exclusions_unknown_perimetre_rejected` |
 | RG-API-09 | `test_comparison_logged`, `test_failed_comparison` |
-| RG-API-10 | `test_missing_reference`, `test_missing_file`, `test_invalid_input_not_logged` |
+| RG-API-10 | `test_missing_reference`, `test_missing_file`, `test_invalid_input_not_logged`, `test_exclusions_not_json_rejected`, `test_exclusions_not_an_object_rejected`, `test_exclusions_elements_not_a_list_rejected`, `test_exclusions_element_not_an_object_rejected`, `test_exclusions_unknown_type_rejected`, `test_exclusions_unknown_perimetre_rejected` |
 | RG-API-11 | `test_failed_comparison` |
 
 ### Tests not linked to a rule
