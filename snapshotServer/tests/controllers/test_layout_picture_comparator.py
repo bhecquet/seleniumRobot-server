@@ -464,7 +464,7 @@ class TestLayoutPictureComparator(SnapshotTestCase):
         reference = os.path.join(self.data_dir, 'controllers', 'layout_picture_comparator', 'login_screen-337802.png')
         image = os.path.join(self.data_dir, 'controllers', 'layout_picture_comparator', 'login_screen-433d11.png')
         diffs, diff_percentage = comparator.compare_zones(reference, image)
-        comparator.show_diffs(image, diffs)  # uncomment locally to visually debug a failure
+        # comparator.show_diffs(image, diffs)  # uncomment locally to visually debug a failure
 
         diffs = sorted(diffs, key=lambda zone: zone.ref_rect.x if zone.ref_rect else zone.image_rect.x)
 

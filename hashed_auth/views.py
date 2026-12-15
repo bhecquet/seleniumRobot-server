@@ -4,10 +4,11 @@ from rest_framework.views import APIView
 
 from hashed_auth.models import Token
 from hashed_auth.serializers import AuthTokenSerializer
+from hashed_auth.throttling import TokenAuthRateThrottle
 
 
 class ObtainAuthToken(APIView):
-    throttle_classes = ()
+    throttle_classes = (TokenAuthRateThrottle,)
     permission_classes = ()
     parser_classes = (parsers.FormParser, parsers.MultiPartParser, parsers.JSONParser,)
     renderer_classes = (renderers.JSONRenderer,)

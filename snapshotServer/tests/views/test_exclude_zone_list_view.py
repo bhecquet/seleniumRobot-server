@@ -97,14 +97,14 @@ class TestExcludeZoneListView(SnapshotTestCase):
         Check that with 
         - security enabled
         - permission on requested application
-        We get 404 page
+        We get 403 because neither target can be resolved
         """
 
         user, client = self._create_and_authenticate_user_with_permissions(Permission.objects.filter(Q(codename='can_view_results_application_myapp')))
         response = client.get(reverse('excludeListView', kwargs={'ref_snapshot_id': 4, 'step_snapshot_id': 3}))
 
         # check we have no permission to view the report
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(403, response.status_code)
 
     def test_exclude_zones_get_from_reference_and_step_snapshot(self):
         """

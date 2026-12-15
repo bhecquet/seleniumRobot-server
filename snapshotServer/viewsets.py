@@ -10,12 +10,12 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
 
 from commonsServer.views.viewsets import perform_create
 from seleniumRobotServer.permissions.permissions import ContextSpecificPermissionsResultRecording
 from snapshotServer.models import TestSession
-from snapshotServer.views.login_required_mixin_conditional import LoginRequiredMixinConditional
 
 
 class Ping(APIView):
@@ -28,7 +28,7 @@ class Ping(APIView):
     def get(self, request, *args, **kwargs):
         return Response("OK")
 
-class Home(LoginRequiredMixinConditional, TemplateView):
+class Home(LoginRequiredMixin, TemplateView):
     template_name = "snapshotServer/home.html"
 
 

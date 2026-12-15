@@ -42,10 +42,18 @@ MIDDLEWARE = [
 ]
 
 
-# both settings are needed to allow viewing test results from seleniumRobot HTML file. Else session and CSRF cookies are not set
-CSRF_COOKIE_SAMESITE = None
-SESSION_COOKIE_SAMESITE = None
-# CSRF_COOKIE_SECURE = True  # may be needed when site is exposed in HTTPS
+# Set SELENIUMROBOT_SERVER_HTTPS=true when the site is served over HTTPS (strongly recommended).
+# Cross-site cookies (SameSite=None) are needed to view test results from seleniumRobot HTML file, but browsers only accept them if Secure.
+# Over plain HTTP, cookies stay SameSite=Lax
+if os.environ.get('SELENIUMROBOT_SERVER_HTTPS', '').lower() in ('1', 'true', 'yes'):
+    CSRF_COOKIE_SAMESITE = 'None'
+    SESSION_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+else:
+    CSRF_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SAMESITE = 'Lax'
 
 
 ROOT_URLCONF = 'seleniumRobotServer.urls'

@@ -264,7 +264,7 @@ class VariableFilter:
             if variable.reservable:
                 variable.releaseDate = timezone.now() + datetime.timedelta(seconds=reservation_duration)
                 variable.save()
-                logger.info("reserve variable [%d] %s=%s for (application=%s, version=%s, environment=%s, test=%s)" % (variable.id, variable.name, variable.value, application, version, environment, test))
+                logger.info("reserve variable [%d] %s for (application=%s, version=%s, environment=%s, test=%s)" % (variable.id, variable.name, application, version, environment, test))
                 
         return variable_list
     
@@ -377,7 +377,7 @@ class VariableList(ApplicationSpecificViewSet):
         if release_date == '':
             try:
                 variable = get_object_or_404(Variable, pk=int(kwargs['pk']))
-                logger.info("unreserve variable [%d] %s=%s " % (variable.id, variable.name, variable.value))
+                logger.info("unreserve variable [%d] %s " % (variable.id, variable.name))
             except:
                 pass
         

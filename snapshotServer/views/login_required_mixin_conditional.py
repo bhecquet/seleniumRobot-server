@@ -4,14 +4,14 @@ Created on 11 mai 2020
 @author: S047432
 '''
 from django.contrib.auth.mixins import AccessMixin
-from django.conf import settings
 from seleniumRobotServer.permissions.permissions import APP_SPECIFIC_RESULT_VIEW_PERMISSION_PREFIX, \
     ENV_SPECIFIC_RESULT_VIEW_PERMISSION_PREFIX
 
 
 class LoginRequiredMixinConditional(AccessMixin):
     """
-    Class that allows to activate / deactivate security based on a flag in settings.py
+    Require authentication and permission on the target application or environment.
+    Missing targets do not grant access.
     """
     
     def get_target_application(self):
@@ -46,7 +46,7 @@ class LoginRequiredMixinConditional(AccessMixin):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
         
-        # No permission if user is authenticated, but has no permission for requested application
+        # Require permission on at least one target.
         if not self._has_application_permission(self._get_target_application()) and not self._has_environment_permission(self._get_target_environment()):
             return self.handle_no_permission()
 
@@ -54,21 +54,21 @@ class LoginRequiredMixinConditional(AccessMixin):
     
     def _has_application_permission(self, application):
         """
-        Returns True if user has application permission or if it's not needed
+        Return True only if the target application exists and the user has permission.
         """
         if application:
             return self.request.user.has_perm(APP_SPECIFIC_RESULT_VIEW_PERMISSION_PREFIX + application.name)
         
         else:
-            return True
+            return False
 
     def _has_environment_permission(self, environment):
         """
-        Returns True if user has environment permission or if it's not needed
+        Return True only if the target environment exists and the user has permission.
         """
         if environment:
             return self.request.user.has_perm(ENV_SPECIFIC_RESULT_VIEW_PERMISSION_PREFIX + environment.name)
 
         else:
-            return True
+            return False
       

@@ -137,7 +137,7 @@ class TestPictureView(SnapshotTestCase):
         """
         Check that with
         - permission on requested application
-        We get 404 page
+        We get 403 because neither target can be resolved
         """
 
         user, client = self._create_and_authenticate_user_with_permissions(Permission.objects.filter(
@@ -145,7 +145,7 @@ class TestPictureView(SnapshotTestCase):
         response = client.get(reverse('pictureView', kwargs={'test_case_in_session_id': 147, 'test_step_id': 1}))
 
         # check we have no permission to view the report
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(403, response.status_code)
 
 
     def test_pictures_exist(self):

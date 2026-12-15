@@ -112,13 +112,13 @@ class TestTestSessionSummaryView(SnapshotTestCase):
         """
         Check that with
         - permission on requested application
-        We get 404 error
+        We get 403 because neither target can be resolved
         """
         user, client = self._create_and_authenticate_user_with_permissions(Permission.objects.filter(Q(codename='can_view_results_application_myapp')))
         response = client.get(reverse('testSessionSummaryView', kwargs={'sessionId': 123}))
 
         # check we have no permission to view the report
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(403, response.status_code)
            
     def test_summary_report_result_ok(self):
         """
